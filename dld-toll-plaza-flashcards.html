@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>DLD Toll Plaza Flashcards</title>
+<style>
+  :root{
+    --bg:#eef2f5; --panel:#ffffff; --ink:#14202b; --muted:#5b6b78;
+    --line:#d7e0e7; --accent:#0e7c86; --accent-ink:#ffffff;
+    --accent-soft:#e2f2f3; --know:#1c7c4d; --know-soft:#e3f3ea;
+    --dont:#b4452f; --dont-soft:#fbe9e4; --card-front:#ffffff;
+    --card-back:#0f2e3d; --card-back-ink:#f2f8fa; --card-back-muted:#b9d2dc;
+    --chip:#ffffff; --shadow:0 18px 40px rgba(15,46,61,.16);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d151c; --panel:#16222c; --ink:#eaf2f6; --muted:#9db2bf;
+      --line:#2a3c49; --accent:#2aa7b4; --accent-ink:#06222a;
+      --accent-soft:#14333d; --know:#4cc38a; --know-soft:#14301f;
+      --dont:#ff9d85; --dont-soft:#3a2019; --card-front:#182834;
+      --card-back:#e8f4f7; --card-back-ink:#0f2e3d; --card-back-muted:#41616f;
+      --chip:#16222c; --shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:760px;margin:0 auto;padding:20px 16px 28px}
+  h1{font-size:clamp(24px,5vw,34px);line-height:1.15;margin:4px 0 6px;letter-spacing:-.02em}
+  .sub{color:var(--muted);font-size:16px;line-height:1.45;margin:0 0 18px}
+  .sub strong{color:var(--ink)}
+
+  /* progress */
+  .progress{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+  .progress-row{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;font-size:15px}
+  .progress-row .big{font-size:20px;font-weight:750}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+  .dot.know{background:var(--know)} .dot.dont{background:var(--dont)} .dot.left{background:var(--muted)}
+  .bar{height:10px;border-radius:99px;background:var(--accent-soft);overflow:hidden;display:flex;margin-top:10px}
+  .bar i{display:block;height:100%;transition:width .3s ease}
+  .bar .b-know{background:var(--know)} .bar .b-dont{background:var(--dont)}
+
+  /* category filter */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .chip{
+    appearance:none;border:1px solid var(--line);background:var(--chip);color:var(--ink);
+    border-radius:99px;padding:9px 14px;font-size:14.5px;font-weight:600;cursor:pointer;min-height:40px;
+  }
+  .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .chip:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+  /* card */
+  .deck-meta{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;font-size:14.5px;color:var(--muted)}
+  .deck-meta .cat{font-weight:700;color:var(--accent);text-transform:none}
+  .scene{perspective:1400px}
+  .card{
+    position:relative;width:100%;min-height:340px;cursor:pointer;border:0;padding:0;background:none;
+    font:inherit;text-align:left;-webkit-tap-highlight-color:transparent;
+  }
+  .card-inner{
+    display:block;position:relative;width:100%;min-height:340px;transform-style:preserve-3d;
+    transition:transform .45s cubic-bezier(.2,.7,.3,1);
+  }
+  .card.flipped .card-inner{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;border-radius:22px;padding:28px 26px;box-shadow:var(--shadow);
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    display:flex;flex-direction:column;overflow:auto;
+  }
+  .face.front{background:var(--card-front);border:1px solid var(--line)}
+  .face.back{background:var(--card-back);color:var(--card-back-ink);transform:rotateY(180deg)}
+  .face .tag{font-size:13px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  .face.back .tag{color:var(--card-back-muted)}
+  .q{font-size:clamp(23px,5.6vw,32px);line-height:1.3;font-weight:720;letter-spacing:-.01em;margin:auto 0}
+  .a{font-size:clamp(21px,5vw,28px);line-height:1.35;font-weight:720;margin:0 0 14px}
+  .why{font-size:17.5px;line-height:1.55;color:var(--card-back-muted);margin:0}
+  .hint{margin-top:auto;padding-top:18px;font-size:14.5px;color:var(--muted)}
+  .face.back .hint{color:var(--card-back-muted)}
+  .status-badge{
+    align-self:flex-start;font-size:13px;font-weight:750;border-radius:99px;padding:5px 11px;margin-bottom:12px;
+  }
+  .status-badge.know{background:var(--know-soft);color:var(--know)}
+  .status-badge.dont{background:var(--dont-soft);color:var(--dont)}
+  .status-badge[hidden]{display:none}
+
+  /* controls */
+  .mark-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .nav-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+  .btn{
+    appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);
+    border-radius:14px;padding:14px 10px;font-size:16.5px;font-weight:700;cursor:pointer;min-height:54px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.know{background:var(--know-soft);border-color:var(--know);color:var(--know)}
+  .btn.dont{background:var(--dont-soft);border-color:var(--dont);color:var(--dont)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn[disabled]{opacity:.45;cursor:default}
+  .done{
+    margin-top:16px;background:var(--accent-soft);border:1px solid var(--accent);
+    border-radius:16px;padding:16px 18px;font-size:16.5px;line-height:1.5;
+  }
+  .done[hidden]{display:none}
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.6}
+  footer .credit{font-weight:700;color:var(--ink)}
+  @media (prefers-reduced-motion: reduce){
+    .card-inner{transition:none}
+    .bar i{transition:none}
+    .btn:active{transform:none}
+  }
+  @media (max-width:430px){
+    .face{padding:22px 20px}
+    .card,.card-inner{min-height:360px}
+    .nav-row{grid-template-columns:1fr 1fr 1fr}
+    .btn{font-size:15.5px;padding:13px 6px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Toll Plaza Flashcards</h1>
+  <p class="sub">Viva ki tayyari, <strong>top_toll_plaza</strong> code se. Card pe tap karo, jawab dekho, phir <strong>Know</strong> ya <strong>Don&rsquo;t know</strong> mark karo.</p>
+
+  <section class="progress" aria-label="Progress">
+    <div class="progress-row">
+      <span class="big" id="progBig">0 / 64 known</span>
+      <span><span class="dot know"></span><span id="progKnow">0 know</span></span>
+      <span><span class="dot dont"></span><span id="progDont">0 don&rsquo;t know</span></span>
+      <span><span class="dot left"></span><span id="progLeft">64 left</span></span>
+    </div>
+    <div class="bar" aria-hidden="true"><i class="b-know" id="barKnow" style="width:0%"></i><i class="b-dont" id="barDont" style="width:0%"></i></div>
+  </section>
+
+  <nav class="filters" id="filters" aria-label="Category filter"></nav>
+
+  <div class="deck-meta">
+    <span class="cat" id="cardCat"></span>
+    <span id="cardPos"></span>
+  </div>
+
+  <div class="scene">
+    <button class="card" id="card" type="button" aria-label="Flashcard. Tap to flip.">
+      <span class="card-inner" id="cardInner">
+        <span class="face front">
+          <span class="status-badge" id="badgeFront" hidden></span>
+          <span class="tag">Sawal</span>
+          <span class="q" id="qText"></span>
+          <span class="hint">Tap karke jawab dekho</span>
+        </span>
+        <span class="face back">
+          <span class="status-badge" id="badgeBack" hidden></span>
+          <span class="tag">Jawab</span>
+          <span class="a" id="aText"></span>
+          <span class="why" id="whyText"></span>
+          <span class="hint">Tap karke wapas sawal dekho</span>
+        </span>
+      </span>
+    </button>
+  </div>
+
+  <div class="mark-row">
+    <button class="btn dont" id="btnDont" type="button">&#10007; Don&rsquo;t know</button>
+    <button class="btn know" id="btnKnow" type="button">&#10003; Know</button>
+  </div>
+  <div class="nav-row">
+    <button class="btn" id="btnPrev" type="button">&larr; Prev</button>
+    <button class="btn" id="btnShuffle" type="button">Shuffle</button>
+    <button class="btn primary" id="btnNext" type="button">Next &rarr;</button>
+  </div>
+  <div class="nav-row" style="grid-template-columns:1fr">
+    <button class="btn" id="btnRestart" type="button">Restart &mdash; marks clear, pehle card se shuru</button>
+  </div>
+
+  <div class="done" id="doneBox" hidden></div>
+
+  <footer>
+    <div>Keyboard: <strong>Space</strong> flip &middot; <strong>&larr; &rarr;</strong> prev / next</div>
+    <div class="credit">Designed &amp; Developed by Harris</div>
+  </footer>
+</main>
+
+<script>
+var CARDS = [
+/* ---------- FSM States ---------- */
+{c:"FSM States", q:"control_fsm ki 6 states order me batao.", a:"s0 WAIT_VEHICLE, s1 CLASSIFY, s2 WAIT_PAYMENT, s3 CHECK_FEE, s4 OPEN_GATE, s5 RETURN_CHANGE.", e:"Encoding 000 se 101 tak hai; 3 bits me 6 states, 110 aur 111 illegal hain."},
+{c:"FSM States", q:"s0 se s1 kab jata hai, aur warna kya hota hai?", a:"arrive pulse aaye to s1, warna s0 me hi self-loop.", e:"BTN0 ka saaf 1-cycle pulse hi arrive hai; bina vehicle ke machine idle rehti hai."},
+{c:"FSM States", q:"s1 CLASSIFY kitni dair rehta hai aur wahan kya hota hai?", a:"Sirf 1 clock cycle. load_class = 1 se vehicle class register me save hoti hai, phir seedha s2.", e:"s1 ki next state bina shart s2 hai, is liye ye sirf ek strobe wala state hai."},
+{c:"FSM States", q:"s2 WAIT_PAYMENT se s3 kab jata hai?", a:"insert pulse aane pe. Usi cycle add_payment = 1 hota hai aur coin paid me add ho jata hai.", e:"Bina insert ke machine s2 me wait karti hai, taake partial payment bhi chal sake."},
+{c:"FSM States", q:"s3 CHECK_FEE ka faisla kya hai?", a:"enough (paid >= fee) ho to s4 OPEN_GATE, warna wapas s2 aur underpaid alarm ON.", e:"s3 bhi 1 cycle ka hai; ye loop hi 10 + 10 jaisi partial payment mumkin banata hai."},
+{c:"FSM States", q:"s4 OPEN_GATE se bahir kab nikalta hai?", a:"Jab p_1s aaye aur timer == 3 ho, to s5. Gate poori dair gate_open = 1 rehta hai.", e:"Timer 0, 1, 2, 3 ginta hai, har p_1s ek second baad, is liye gate exact 4.000 s khula rehta hai."},
+{c:"FSM States", q:"s5 RETURN_CHANGE kab khatam hota hai aur aakhir me kya hota hai?", a:"p_1s aur timer == 1 pe s0. Usi pal clear_payment se paid = 0 ho jata hai.", e:"Timer 0, 1 matlab change exact 2.000 s dikhta hai, phir agli vehicle fresh shuru karti hai."},
+{c:"FSM States", q:"Illegal state 110 ya 111 aa jaye to kya hoga?", a:"NSL ka default case machine ko s0 pe le jata hai.", e:"Machine atakti nahi; ye safe design hai aur har FSM me default hai."},
+
+/* ---------- Fees, Coins & Board ---------- */
+{c:"Fees, Coins & Board", q:"Vehicle fees kya hain? Switch code ke saath batao.", a:"00 Bike = 5, 01 Car = 15, 10 Van = 25, 11 Truck = 40.", e:"toll_mux saved class ko fee me badalta hai; ye 4 values hi poori fee table hai."},
+{c:"Fees, Coins & Board", q:"Coin values kya hain? Switch code ke saath batao.", a:"00 = 5, 01 = 10, 10 = 20, 11 = 50.", e:"payment_mux coin select ko coin value me badalta hai; har insert pe naya coin select ho sakta hai."},
+{c:"Fees, Coins & Board", q:"Switches sw[7:0] ka kaam kya hai?", a:"sw[1:0] vehicle class, sw[3:2] coin select, sw[4] display mode. sw[7:5] unused hain.", e:"sw[4] = 1 stats mode hai; baaki teen switches logic me kahin use nahi hote."},
+{c:"Fees, Coins & Board", q:"Buttons BTN0 se BTN3 tak kya karte hain?", a:"BTN0 = arrive, BTN1 = insert coin, BTN3 = reset. BTN2 unused hai.", e:"BTN0 aur BTN1 button_process se guzarte hain; BTN3 reset_conditioner ko jata hai."},
+{c:"Fees, Coins & Board", q:"LEDs kya dikhati hain?", a:"led[0] gate open, led[1] underpaid alarm, led[4:2] hamesha 000 (unused), led[7:5] current state binary me.", e:"Gate khulne pe state LEDs 100 dikhayengi kyunke s4 = 100 hai; ye debugging ke liye hai."},
+{c:"Fees, Coins & Board", q:"Fee switch se banti hai ya saved class se? Coin ka kya hai?", a:"Fee saved class (class_cs) se banti hai. Coin switch se live aata hai.", e:"Is liye transaction ke beech vehicle switch ghuma do to fee nahi badalti, lekin coin pehle select karke phir BTN1 dabana hai."},
+{c:"Fees, Coins & Board", q:"Revenue me fee add hoti hai ya paid?", a:"Sirf fee. Car 20 de aur fee 15 ho to revenue +15, change 5 wapas.", e:"accept ke cycle me revenue aur vehicles dono update hote hain; change kamai nahi hai."},
+
+/* ---------- CSL / NSL / OPL & Moore-Mealy ---------- */
+{c:"CSL, NSL, OPL & Moore-Mealy", q:"CSL kya karta hai?", a:"Current State Logic: registers me current state/value store karta hai. Sirf yahin clock hai.", e:"always @(posedge clk or posedge rst) wala block; async reset clock ka wait kiye baghair cs = s0 kar deta hai."},
+{c:"CSL, NSL, OPL & Moore-Mealy", q:"NSL kya karta hai?", a:"Next State Logic: inputs aur current state se next state/value calculate karta hai. Combinational hai.", e:"always @(*) me blocking = use hota hai; sequence hai inputs + cs, phir NSL, ns, CSL, cs."},
+{c:"CSL, NSL, OPL & Moore-Mealy", q:"OPL kya karta hai?", a:"Output Logic: zyada tar current state se outputs banata hai, combinational tareeqay se.", e:"Jaise gate_open = (cs == s4); kuch outputs input pe bhi hain, wo Mealy strobes hain."},
+{c:"CSL, NSL, OPL & Moore-Mealy", q:"Moore output ki misaal do is design se.", a:"gate_open = (cs == s4), load_class = (cs == s1), timer_enable = (cs == s4 || cs == s5).", e:"Ye sirf current state pe depend karte hain, input pe nahi; yehi Moore ki pehchan hai."},
+{c:"CSL, NSL, OPL & Moore-Mealy", q:"Mealy outputs konsay hain?", a:"add_payment = (cs == s2) && insert, accept = (cs == s3) && enough. timer_clear aur clear_payment bhi state + input pe hain.", e:"State aur input dono chahiyein, is liye ye strobes usi cycle kaam karte hain jis cycle input aata hai."},
+{c:"CSL, NSL, OPL & Moore-Mealy", q:"Ye FSM pure Moore hai ya Mealy?", a:"Mixed hai: zyada tar Moore, lekin kuch Mealy strobes hain.", e:"Viva me yehi sab se sahi jawab hai; pure Moore kehna galat hoga."},
+{c:"CSL, NSL, OPL & Moore-Mealy", q:"Blocking (=) aur non-blocking (<=) kab use hote hain?", a:"Combinational always @(*) me blocking =. Clock wale sequential block me non-blocking <=.", e:"<= me saare registers purani values se ek saath update hote hain, bilkul asal flip-flops ki tarah."},
+
+/* ---------- Control vs Datapath ---------- */
+{c:"Control vs Datapath", q:"Control path aur datapath alag kyun hain?", a:"Control (FSM) decide karta hai KAB operation ho; datapath registers aur calculation rakhta hai.", e:"Alag rakhne se design samajhna, test karna aur change karna asaan hota hai; yehi SMD method hai."},
+{c:"Control vs Datapath", q:"FSM datapath ko konsay strobes bhejta hai?", a:"load_class, add_payment, accept, clear_payment, timer_enable aur timer_clear.", e:"Har strobe ek register ko batata hai ke is cycle update hona hai ya nahi."},
+{c:"Control vs Datapath", q:"Datapath FSM ko kya feedback deta hai?", a:"enough (paid >= fee) aur timer[2:0] seconds count.", e:"enough s3 ka faisla karta hai; timer s4 aur s5 ki exit conditions me use hota hai."},
+{c:"Control vs Datapath", q:"Datapath ke registers konsay hain?", a:"class (2-bit), paid, revenue, vehicles (8-bit), timer (3-bit) aur alarm (1-bit).", e:"Har register ke _cs aur _ns naam hain; CSL clock pe _ns ko _cs bana deta hai."},
+{c:"Control vs Datapath", q:"Datapath NSL ki pehli trick kya hai?", a:"Pehle har _ns ko us ki current value de do, phir shartein sirf zaroori registers overwrite karti hain.", e:"Is se latch nahi banta aur hold behaviour free milta hai."},
+{c:"Control vs Datapath", q:"adder8, comparator8 aur subtractor8 ka kaam kya hai?", a:"adder8 teen sums tayyar rakhta hai (paid+coin, revenue+fee, vehicles+1); comparator8 enough = paid >= fee; subtractor8 change_raw = paid - fee.", e:"Calculation hamesha live hai; NSL decide karta hai kab konsa sum register me load ho."},
+{c:"Control vs Datapath", q:"Comparator me >= kyun hai, sirf > kyun nahi? Change gate kyun hai?", a:">= is liye ke exact payment bhi accept ho. Change = enough ? change_raw : 0, warna paid < fee pe 10 - 15 = 251 jaisa wrap number aata.", e:"Dono choti baatein viva me poochi ja sakti hain; exact 15 dene wala > pe atak jata."},
+
+/* ---------- Buttons & Reset ---------- */
+{c:"Buttons & Reset", q:"Synchronizer kyun chahiye aur kaise kaam karta hai?", a:"Button asynchronous hai; clock edge pe change ho to flip-flop metastable ho sakta hai. Do flip-flops ki chain saaf value deti hai.", e:"q1 confuse ho bhi jaye to usay ek pura cycle settle hone ko milta hai; delay sirf 2 cycles = 40 ns."},
+{c:"Buttons & Reset", q:"Debouncer press ko kab asal maanta hai?", a:"Jab signal 3 dafa 10 ms tick pe stable HIGH mile, takreeban 20-30 ms. Tab dout = 1 hota hai.", e:"8-state FSM hai: s0 idle, s1-s3 press verify, s4 pressed, s5-s7 release verify; dout s4-s7 me 1 rehta hai. Bounce pe wapas s0."},
+{c:"Buttons & Reset", q:"L2P (level to pulse) kyun hai? States batao.", a:"Debounced level button dabaye rakhne tak 1 rehta hai; L2P ek press ko ek pulse banata hai. s0 wait, s1 pulse, s2 lockout.", e:"s2 me button daba rahe to doosra pulse mumkin nahi; chorne pe wapas s0. Coin ek hi dafa add hota hai."},
+{c:"Buttons & Reset", q:"button_process ka final pulse 1 cycle ka kaise banta hai?", a:"pulse = pout & p_10ms. pout up to takreeban 10 ms 1 rehta hai, p_10ms sirf 1 cycle ka hai; AND se pulse bilkul 1 clock cycle (20 ns) ka banta hai.", e:"Chain hai synchronizer, phir debouncer, phir l2p; FSM pulse ko ek hi dafa dekhta hai."},
+{c:"Buttons & Reset", q:"reset_conditioner kya karta hai?", a:"BTN3 dabte hi reset foran ON (async assert); chorne ke baad takreeban 20 ms stable low ke baad saaf release.", e:"LAST = 999999, matlab 1,000,000 cycles = 20 ms; beech me bounce aaye to counter phir zero ho jata hai."},
+{c:"Buttons & Reset", q:"Halka tap miss ho jaye ya long press pe coin dobara add na ho to ye bug hai?", a:"Nahi. Debouncer ko takreeban 20-30 ms stable press chahiye, halka tap miss ho sakta hai. Long press pe L2P lockout doosra pulse rokta hai.", e:"Normal insaani press theek chalta hai; ek press hamesha ek hi dafa count hota hai."},
+
+/* ---------- Timing Maths ---------- */
+{c:"Timing Maths", q:"Board clock kitna hai aur ek cycle kitna time hai?", a:"50 MHz, ek cycle = 20 ns.", e:"Saari timing isi se banti hai: cycles gin ke slow pulses banaye jate hain."},
+{c:"Timing Maths", q:"LAST + 1 wala rule kya hai? DEBOUNCE_LAST = 499999 se samjhao.", a:"Counter 0 se LAST tak ginta hai, total LAST + 1 cycles. 499999 + 1 = 500,000 cycles = 10 ms tick.", e:"Off-by-one yahin hota hai; LAST hamesha cycles - 1 rakha hai."},
+{c:"Timing Maths", q:"SCAN_LAST = 12499 ka matlab kya hai?", a:"12,500 cycles = 0.25 ms per digit. Chaaro digits ka chakkar 1 ms, refresh 1 kHz.", e:"Har digit second me 1000 dafa jalta hai; aankh ko chaaro steady nazar aate hain."},
+{c:"Timing Maths", q:"SECOND_LAST = 49999999 aur counter 26-bit kyun hai?", a:"50,000,000 cycles = 1 second at 50 MHz. 2^26 = 67,108,864 is se bara hai; 25-bit sirf 33.5 million tak jata hai.", e:"timer_clock yehi 1-second pulse p_1s banata hai, lekin sirf jab FSM enable kare."},
+{c:"Timing Maths", q:"Gate exact 4.000 s kaise rehta hai, 3-4 s kyun nahi?", a:"timer_clock disabled ho to counter zero pe ruka rehta hai aur accept pe clear hota hai. Timer 0, 1, 2, 3 ginta hai, har p_1s bilkul 1 s baad.", e:"Free-running clock hota to gate 3-4 s ke darmiyan kuch bhi ho sakta tha; yahan timing fresh shuru hoti hai."},
+{c:"Timing Maths", q:"Change exact 2.000 s kaise hai? Aur 25,000,000 cycles kitna time hai?", a:"s5 me timer 0, 1 ginta hai, is liye exact 2.000 s. 25,000,000 cycles at 50 MHz = 0.5 s (2 Hz), 1 s nahi.", e:"1 second ke liye 50,000,000 cycles chahiyein; ye aam galti hai jo pakri gayi thi."},
+{c:"Timing Maths", q:"clock_generator negedge pe kyun hai?", a:"Us ka pulse falling edge pe banta hai, to posedge wale modules usay stable signal ke tor pe sample karte hain.", e:"Pulse miss ya double nahi hota; baaki modules posedge pe hain, sirf ye negedge pe hai."},
+
+/* ---------- Display & BCD ---------- */
+{c:"Display & BCD", q:"Display normal mode me kya dikhata hai?", a:"Left pe fee, right pe paid. s5 me right pe change. s0 idle me 00 00.", e:"display_mux ye decide karta hai; sw[4] = 1 ho to stats mode me vehicles | revenue dikhta hai, sab se pehle check hota hai."},
+{c:"Display & BCD", q:"binary_to_bcd2 division ke baghair digits kaise nikalta hai?", a:"Pehle 200 ya 100 subtract karke value mod-100 karta hai, phir repeated subtraction se tens nikalta hai; bacha hua ones hai.", e:"Division hardware mehnga hota hai, subtraction sasta hai; display 2 digits ka hai is liye mod-100 theek hai."},
+{c:"Display & BCD", q:"Revenue 155 ho to display 55 kyun dikhata hai? 8-bit overflow ka kya hota hai?", a:"Display sirf 2 digits ka hai, value mod-100 dikhti hai; register me asal 155 hai. 8-bit register 255 ke baad modulo 256 wrap hota hai, jaise 255 + 15 = 14.", e:"Ye ghalti nahi, design aisa hi hai; demo scale pe masla nahi aata."},
+{c:"Display & BCD", q:"Segment order kya hai aur active-low ka matlab kya hai?", a:"seg[6:0] = {a, b, c, d, e, f, g}; seg[6] = a, seg[0] = g. Active-low matlab 0 = segment ON, 1 = OFF.", e:"UCF pins isi order se lagne chahiyein; ulta order digits garbar kar dega."},
+{c:"Display & BCD", q:"Digit 0, 1 aur 8 ke segment patterns kya hain?", a:"0 = 7'b0000001 (sirf g OFF), 1 = 7'b1001111 (sirf b, c ON), 8 = 7'b0000000 (saare ON).", e:"10-15 kabhi aayein to default 7'b1111111 se display blank ho jata hai."},
+{c:"Display & BCD", q:"Seven-segment multiplexing kaise kaam karti hai? dp ka kya hai?", a:"Ek waqt me sirf ek digit ON hota hai; an active-low hai aur order hai right ones, right tens, left ones, left tens. dp = 1, matlab hamesha OFF.", e:"Har digit 0.25 ms ON rehta hai; shared segments se pins 28 ki jagah sirf 11 lagte hain."},
+
+/* ---------- UCF & ISE ---------- */
+{c:"UCF & ISE Steps", q:"Corrected UCF me seg pins kis order me hain?", a:"seg<6> = CA (E14), seg<5> = CB (G13), seg<4> = CC (N15), seg<3> = CD (P15), seg<2> = CE (R16), seg<1> = CF (F13), seg<0> = CG (N16), dp = P16.", e:"Ye seg[6:0] = {a..g} ke mutabiq hai; clk pin T9 hai, period 20 ns."},
+{c:"UCF & ISE Steps", q:"Purani design wali UCF laga di to kya hoga?", a:"Segments ultay ho jayenge, digits garbar nazar aayenge aur dp unconstrained rahega.", e:"Purani UCF me seg<0> = CA tha; is design ke saath sirf corrected top_toll_plaza.ucf use karo."},
+{c:"UCF & ISE Steps", q:"ISE project me device kya select karna hai?", a:"Spartan-3, XC3S200, package FT256. Speed grade board pe likha hua select karo.", e:"Speed grade na pata ho to sir se pooch lo; andaza mat lagao."},
+{c:"UCF & ISE Steps", q:"ISE ke steps order me batao.", a:"New Project, sirf top_toll_plaza.v (19 modules) aur corrected UCF add, top module top_toll_plaza set, Check Syntax, Synthesize (XST), Implement Design, Generate Programming File (.bit), iMPACT se program.", e:"Warnings parho, khaas tor pe reset_conditioner wali; ajeeb lage to screenshot le lo."},
+{c:"UCF & ISE Steps", q:"Board program karne ke baad sab se pehle kya karna hai?", a:"BTN3 reset dabao; display 00 00 aana chahiye. Phir 5 test cases chalao.", e:"Simulation me registers X se shuru hote hain; asal board pe bhi BTN3 dabana safe aadat hai."},
+
+/* ---------- Test Cases ---------- */
+{c:"Test Cases", q:"Test 1: Bike fee 5, payment 5 exact. Result?", a:"Gate 4 s, change 0, stats 01 | 05.", e:"Exact payment comparator ke >= ki wajah se accept hota hai."},
+{c:"Test Cases", q:"Test 2: Car fee 15, payment 10 + 5. Result?", a:"Pehle 10 pe alarm ON aur machine wapas s2; phir 5 se pura, gate 4 s, change 0, stats 01 | 15.", e:"Ye partial payment wala test hai; alarm naya coin add hote hi bujh jati hai."},
+{c:"Test Cases", q:"Test 3: Van fee 25, payment sirf 20. Result?", a:"Alarm LED ON, gate band, machine s2 me aur paisay ka wait karti hai.", e:"enough = 0 hai is liye accept nahi hota aur revenue bhi nahi barhta."},
+{c:"Test Cases", q:"Test 4: Van fee 25, payment 20 + 10. Result?", a:"Gate 4 s, change 5, stats 01 | 25.", e:"Paid 30, fee 25, change 5; revenue me sirf 25 add hota hai."},
+{c:"Test Cases", q:"Test 5: Truck fee 40, payment 50. Result?", a:"Gate 4 s, change 10, stats 01 | 40.", e:"Ek hi bare coin se overpayment aur change dono check ho jate hain."},
+{c:"Test Cases", q:"Transaction ke beech reset dabao, aur bina reset doosri vehicle aaye to kya hona chahiye?", a:"Reset pe machine s0, display 00 00, counters zero. Bina reset doosri vehicle pe stats barhne chahiyein.", e:"Har test BTN3 reset se shuru karo taake expected stats saaf milein."},
+
+/* ---------- Troubleshooting ---------- */
+{c:"Troubleshooting", q:"Digits garbar nazar aa rahe hain. Sab se pehle kya check karo?", a:"UCF segment order. Corrected UCF lagi hai ya purani wali? seg[6] = a se seg[0] = g hona chahiye.", e:"Ye is design ka sab se bara trap hai; code theek ho tab bhi galat UCF digits ulta kar degi."},
+{c:"Troubleshooting", q:"Coin add nahi ho raha. Kya check karo?", a:"Pehle sw[3:2] pe coin select karo, phir BTN1 normal dabao. Halka tap debounce me miss ho sakta hai.", e:"Coin value switch se live aati hai; machine s2 WAIT_PAYMENT me honi chahiye, warna insert ka asar nahi hoga."},
+{c:"Troubleshooting", q:"Alarm LED (LD1) jal rahi hai. Matlab kya hai?", a:"Paisay kam hain; machine s2 me aur payment ka wait kar rahi hai. Naya coin add karte hi alarm bujh jayegi.", e:"Alarm register me save rehti hai taake wait ke doran LED jali rahe, sirf ek cycle nahi."},
+{c:"Troubleshooting", q:"Transaction ke beech vehicle switch ghumaya, fee nahi badli. Bug hai?", a:"Nahi. Class s1 me register me save ho chuki hai; fee saved class se banti hai.", e:"Coin is ke ulta hai: wo live hai, is liye coin select insert se pehle karna hai."},
+{c:"Troubleshooting", q:"ISE synthesis me reset_conditioner pe warning aaye to kya karo?", a:"Warning parho aur screenshot le lo. Ye module async preset/clear style use karta hai; simulation me verified hai.", e:"Bitstream aur board test lab me hi hoga; warning ko chupana nahi, sir ko dikhana behtar hai."}
+];
+
+var marks = {};            /* card index -> "know" | "dont" */
+var filter = "All";
+var deck = [];             /* indices into CARDS, in display order */
+var pos = 0;
+var flipped = false;
+
+var el = function(id){ return document.getElementById(id); };
+var cardEl = el("card");
+
+function categories(){
+  var seen = ["All"], i;
+  for(i=0;i<CARDS.length;i++){ if(seen.indexOf(CARDS[i].c) === -1) seen.push(CARDS[i].c); }
+  return seen;
+}
+function buildDeck(keepCurrent){
+  var current = (keepCurrent && deck.length) ? deck[pos] : null;
+  deck = [];
+  for(var i=0;i<CARDS.length;i++){
+    if(filter === "All" || CARDS[i].c === filter) deck.push(i);
+  }
+  pos = 0;
+  if(current !== null){
+    var at = deck.indexOf(current);
+    if(at !== -1) pos = at;
+  }
+}
+function counts(){
+  var know=0, dont=0, k;
+  for(k in marks){ if(marks[k]==="know") know++; else if(marks[k]==="dont") dont++; }
+  return {know:know, dont:dont, left:CARDS.length-know-dont};
+}
+function renderFilters(){
+  var wrap = el("filters"); wrap.innerHTML = "";
+  categories().forEach(function(cat){
+    var n = cat==="All" ? CARDS.length : CARDS.filter(function(c){return c.c===cat;}).length;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip";
+    b.textContent = cat + " (" + n + ")";
+    b.setAttribute("aria-pressed", filter===cat ? "true" : "false");
+    b.addEventListener("click", function(){
+      filter = cat; flipped = false; buildDeck(false); render();
+    });
+    wrap.appendChild(b);
+  });
+}
+function setBadge(id, mark){
+  var b = el(id);
+  if(!mark){ b.hidden = true; b.textContent = ""; return; }
+  b.hidden = false;
+  b.className = "status-badge " + mark;
+  b.textContent = mark === "know" ? "✓ Know" : "✗ Don't know";
+}
+function render(){
+  renderFilters();
+  var idx = deck[pos], card = CARDS[idx];
+  el("cardCat").textContent = card.c;
+  el("cardPos").textContent = "Card " + (pos+1) + " of " + deck.length +
+    (filter==="All" ? "" : " in " + filter);
+  el("qText").textContent = card.q;
+  el("aText").textContent = card.a;
+  el("whyText").textContent = card.e;
+  setBadge("badgeFront", marks[idx]);
+  setBadge("badgeBack", marks[idx]);
+  cardEl.classList.toggle("flipped", flipped);
+  cardEl.setAttribute("aria-label",
+    "Flashcard: " + card.q + (flipped ? " Answer shown. Tap to see question." : " Tap to flip and see answer."));
+
+  var c = counts();
+  el("progBig").textContent = c.know + " / " + CARDS.length + " known";
+  el("progKnow").textContent = c.know + " know";
+  el("progDont").textContent = c.dont + " don't know";
+  el("progLeft").textContent = c.left + " left";
+  el("barKnow").style.width = (c.know/CARDS.length*100) + "%";
+  el("barDont").style.width = (c.dont/CARDS.length*100) + "%";
+
+  var done = el("doneBox");
+  if(c.left === 0){
+    done.hidden = false;
+    done.innerHTML = c.dont === 0
+      ? "<strong>Saare " + CARDS.length + " cards Know.</strong> Viva ke liye tayyar ho. Ek dafa Shuffle karke phir se check kar lo."
+      : "<strong>Saare cards mark ho gaye:</strong> " + c.know + " know, " + c.dont +
+        " don't know. Category filter se kamzor topics dobara parho, ya Restart karke poora deck phir chalao.";
+  } else {
+    done.hidden = true; done.innerHTML = "";
+  }
+}
+function go(delta){
+  pos = (pos + delta + deck.length) % deck.length;
+  flipped = false;
+  render();
+}
+function mark(kind){
+  marks[deck[pos]] = kind;
+  if(pos < deck.length - 1){ pos++; flipped = false; }
+  else { flipped = false; }
+  render();
+}
+
+cardEl.addEventListener("click", function(){ flipped = !flipped; render(); });
+el("btnNext").addEventListener("click", function(){ go(1); });
+el("btnPrev").addEventListener("click", function(){ go(-1); });
+el("btnKnow").addEventListener("click", function(){ mark("know"); });
+el("btnDont").addEventListener("click", function(){ mark("dont"); });
+el("btnShuffle").addEventListener("click", function(){
+  for(var i=deck.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+  }
+  pos = 0; flipped = false; render();
+});
+el("btnRestart").addEventListener("click", function(){
+  marks = {}; filter = "All"; flipped = false; buildDeck(false); render();
+});
+document.addEventListener("keydown", function(ev){
+  if(ev.key === " " || ev.key === "Enter"){
+    if(document.activeElement && document.activeElement.tagName === "BUTTON" &&
+       document.activeElement !== cardEl) return;
+    ev.preventDefault(); flipped = !flipped; render();
+  } else if(ev.key === "ArrowRight"){ go(1); }
+  else if(ev.key === "ArrowLeft"){ go(-1); }
+});
+
+buildDeck(false);
+render();
+</script>
+</body>
+</html>
